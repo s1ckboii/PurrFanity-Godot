@@ -1,0 +1,10 @@
+.godot/
+.mono/
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+/purrfanity/
+/addons/purrfanity/Core/

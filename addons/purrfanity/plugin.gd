@@ -1,0 +1,126 @@
+@tool
+extends EditorPlugin
+
+# GDScript, so it runs before the C# side can build: pulls PurrFanity Core when it's missing
+# or older than this version needs, then hands over to the C# editor code once it's built.
+
+const Core = preload("core.gd")
+
+const CORE_REQUIRED := "0.4.0"
+const CORE_BRANCH := "release"
+const CORE_ZIP := "https://github.com/s1ckboii/PurrFanity-Core/archive/refs/heads/%s.zip"
+const DOWNLOAD := "user://purrfanity_core.zip"
+
+const AUTOLOAD := "PurrFanity"
+const AUTOLOAD_SCRIPT := "res://addons/purrfanity/PurrFanityNode.cs"
+const EDITOR_SCRIPT := "res://addons/purrfanity/Editor/PurrFanityEditor.cs"
+
+var _http: HTTPRequest
+var _wait: Timer
+var _inspector: EditorInspectorPlugin
+
+
+func _enter_tree() -> void:
+	var version := Core.installed_version()
+
+	if version == "" or Core.older(version, CORE_REQUIRED):
+		_download()
+	else:
+		_wait_for_build()
+
+
+func _exit_tree() -> void:
+	if _inspector:
+		remove_inspector_plugin(_inspector)
+		_inspector = null
+	if _http:
+		_http.queue_free()
+		_http = null
+	if _wait:
+		_wait.queue_free()
+		_wait = null
+
+
+func _disable_plugin() -> void:
+	if ProjectSettings.has_setting("autoload/" + AUTOLOAD):
+		remove_autoload_singleton(AUTOLOAD)
+
+
+func _download() -> void:
+	var url := CORE_ZIP % CORE_BRANCH
+	print("[PurrFanity] Downloading PurrFanity Core from %s" % url)
+
+	_http = HTTPRequest.new()
+	_http.download_file = DOWNLOAD
+	_http.request_completed.connect(_downloaded)
+	add_child(_http)
+
+	if _http.request(url) != OK:
+		_failed("couldn't start the download")
+
+
+func _downloaded(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	_http.queue_free()
+	_http = null
+
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		_failed("the download failed (result %d, HTTP %d)" % [result, code])
+		return
+
+	var version := Core.install(DOWNLOAD)
+	DirAccess.remove_absolute(DOWNLOAD)
+
+	if version == "":
+		_failed("the download wasn't PurrFanity Core")
+		return
+
+	if Core.older(version, CORE_REQUIRED):
+		push_warning("[PurrFanity] Got PurrFanity Core %s, this version of the addon needs %s or newer." % [version, CORE_REQUIRED])
+
+	if not EditorInterface.get_resource_filesystem().is_scanning():
+		EditorInterface.get_resource_filesystem().scan()
+	print("[PurrFanity] PurrFanity Core %s is in addons/purrfanity/Core. Click Build at the top right to finish." % version)
+	_wait_for_build()
+
+
+func _failed(why: String) -> void:
+	push_error("[PurrFanity] Couldn't get PurrFanity Core: %s. Download %s, then turn the plugin off and on to try again." % [why, CORE_ZIP % CORE_BRANCH])
+
+
+# The C# editor code only exists once the project is built
+func _wait_for_build() -> void:
+	if _ready_to_finish():
+		_finish()
+		return
+
+	_wait = Timer.new()
+	_wait.wait_time = 1.0
+	_wait.timeout.connect(_check_build)
+	add_child(_wait)
+	_wait.start()
+
+
+func _check_build() -> void:
+	if not _ready_to_finish():
+		return
+
+	_wait.queue_free()
+	_wait = null
+	_finish()
+
+
+func _ready_to_finish() -> bool:
+	if not ResourceLoader.exists(EDITOR_SCRIPT):
+		return false
+	var script := load(EDITOR_SCRIPT) as Script
+	return script != null and script.can_instantiate()
+
+
+func _finish() -> void:
+	var editor = load(EDITOR_SCRIPT).new()
+	_inspector = editor.MakeInspector(get_undo_redo())
+	add_inspector_plugin(_inspector)
+	editor.Setup()
+
+	if not ProjectSettings.has_setting("autoload/" + AUTOLOAD):
+		add_autoload_singleton(AUTOLOAD, AUTOLOAD_SCRIPT)

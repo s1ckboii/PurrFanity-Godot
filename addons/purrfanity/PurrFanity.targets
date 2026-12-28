@@ -1,0 +1,14 @@
+<Project>
+  <!-- For [PurrFiltered], import this from your .csproj, before </Project>:
+       <Import Project="addons/purrfanity/PurrFanity.targets" />
+       It builds the generator in .generator from source, which makes calls to [PurrFiltered]
+       methods from your C# code filter their text first. -->
+  <PropertyGroup>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);PurrFanity.Generated</InterceptorsNamespaces>
+    <InterceptorsPreviewNamespaces>$(InterceptorsPreviewNamespaces);PurrFanity.Generated</InterceptorsPreviewNamespaces>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory).generator/PurrFanity.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

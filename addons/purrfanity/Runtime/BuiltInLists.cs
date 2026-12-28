@@ -1,28 +1,60 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Godot;
 
 namespace PurrFanity
 {
+    // The built-in word lists, packed into code by plugin.gd when it pulls Core,
+    // plus custom language folders in res://purrfanity/WordLists
     internal static partial class BuiltInLists
     {
-        public static string Read(string path)
+        internal const string UserFolder = "res://purrfanity/WordLists";
+
+        // Custom wins over the built-in one with the same name
+        internal static string Read(string path)
         {
+            var file = $"{UserFolder}/{path}.txt";
+
+            if (FileAccess.FileExists(file))
+                return FileAccess.GetFileAsString(file);
+
             return _files.TryGetValue(path, out var text) ? text : null;
         }
 
-        // Regions with the languages that have none (en-GB, de), or only languages (en, de)
-        public static List<string> Codes(bool regions)
+        // Built-in folders and custom ones, sorted
+        internal static List<string> AllFolders()
         {
-            var codes = new List<string>(Folders.Length);
+            var folders = new List<string>(Folders);
+            using var dir = DirAccess.Open(UserFolder);
 
-            for (var i = 0; i < Folders.Length; i++)
+            if (dir != null)
             {
-                var code = Folders[i];
+                foreach (var name in dir.GetDirectories())
+                {
+                    if (!folders.Contains(name))
+                        folders.Add(name);
+                }
+
+                folders.Sort(string.CompareOrdinal);
+            }
+
+            return folders;
+        }
+
+        // Regions with the languages that have none (en-GB, de), or only languages (en, de)
+        internal static List<string> Codes(bool regions)
+        {
+            var folders = AllFolders();
+            var codes = new List<string>(folders.Count);
+
+            for (var i = 0; i < folders.Count; i++)
+            {
+                var code = folders[i];
                 int dash = code.IndexOf('-');
 
                 if (regions)
                 {
-                    if (!HasRegions(code))
+                    if (!HasRegions(code, folders))
                         codes.Add(code);
                 }
                 else
@@ -34,10 +66,18 @@ namespace PurrFanity
                 }
             }
 
+            if (!regions)
+                codes.Sort(string.CompareOrdinal);
+
             return codes;
         }
 
-        public static string Name(string code)
+        // For the inspector's language pickers, built-in languages and your own
+        internal static string RegionHints() => "4/2:" + string.Join(",", Codes(true));
+
+        internal static string LanguageHints() => string.Join(",", Codes(false));
+
+        internal static string Name(string code)
         {
             try
             {
@@ -49,14 +89,14 @@ namespace PurrFanity
             }
         }
 
-        private static bool HasRegions(string code)
+        private static bool HasRegions(string code, List<string> folders)
         {
             if (code.IndexOf('-') >= 0)
                 return false;
 
-            for (var i = 0; i < Folders.Length; i++)
+            for (var i = 0; i < folders.Count; i++)
             {
-                if (Folders[i].Length > code.Length && Folders[i][code.Length] == '-' && Folders[i].StartsWith(code))
+                if (folders[i].Length > code.Length && folders[i][code.Length] == '-' && folders[i].StartsWith(code))
                     return true;
             }
 

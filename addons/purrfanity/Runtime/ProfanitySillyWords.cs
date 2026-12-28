@@ -29,5 +29,14 @@ namespace PurrFanity
                 ProfanityWordList.changeCount++;
             }
         }
+
+        public override void _ValidateProperty(Godot.Collections.Dictionary property)
+        {
+            if (!Engine.IsEditorHint())
+                return;
+
+            if (property["name"].AsStringName() == PropertyName.Language)
+                property["hint_string"] = BuiltInLists.LanguageHints();
+        }
     }
 }

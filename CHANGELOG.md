@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1] - 2026-12-28
+
+### Added
+- `[PurrFiltered]` for C# methods and their parameters, like in Unity, with `Profanity.onCallBlocked`. Calls from your C# code filter the text before the method runs. It needs one `<Import>` line in your `.csproj`, and the editor warns when it's missing. Calls Godot makes itself, like RPCs and calls from GDScript, aren't filtered.
+- More for the GDScript autoload: a profile by name or as the resource, `GetDefaultProfile`, `SetDefaultProfile`, `RegisterProfile`, `UnregisterProfile`, and a `CallBlocked` signal for blocked `[PurrFiltered]` calls.
+- Your own language folders in `res://purrfanity/WordLists`, in the same format as Core's. They show up in the language pickers and Add all, and the addon adds them to exports.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

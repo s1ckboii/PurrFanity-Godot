@@ -18,9 +18,33 @@ const EDITOR_SCRIPT := "res://addons/purrfanity/Editor/PurrFanityEditor.cs"
 var _http: HTTPRequest
 var _wait: Timer
 var _inspector: EditorInspectorPlugin
+var _export := ListsExport.new()
+
+
+# Your own language folders are .txt files, which Godot leaves out of exports by itself
+class ListsExport extends EditorExportPlugin:
+	const FOLDER := "res://purrfanity/WordLists"
+
+	func _get_name() -> String:
+		return "PurrFanity"
+
+	func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String, _flags: int) -> void:
+		_add(FOLDER)
+
+	func _add(path: String) -> void:
+		var dir := DirAccess.open(path)
+		if dir == null:
+			return
+		for sub in dir.get_directories():
+			_add(path + "/" + sub)
+		for name in dir.get_files():
+			if name.ends_with(".txt"):
+				var file := path + "/" + name
+				add_file(file, FileAccess.get_file_as_bytes(file), false)
 
 
 func _enter_tree() -> void:
+	add_export_plugin(_export)
 	var version := Core.installed_version()
 
 	if version == "" or Core.older(version, CORE_REQUIRED):
@@ -30,6 +54,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	remove_export_plugin(_export)
 	if _inspector:
 		remove_inspector_plugin(_inspector)
 		_inspector = null
@@ -121,6 +146,7 @@ func _finish() -> void:
 	_inspector = editor.MakeInspector(get_undo_redo())
 	add_inspector_plugin(_inspector)
 	editor.Setup()
+	editor.CheckFiltered()
 
 	if not ProjectSettings.has_setting("autoload/" + AUTOLOAD):
 		add_autoload_singleton(AUTOLOAD, AUTOLOAD_SCRIPT)

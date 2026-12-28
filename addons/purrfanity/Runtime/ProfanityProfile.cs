@@ -184,6 +184,19 @@ namespace PurrFanity
             }
         }
 
+        public override void _ValidateProperty(Godot.Collections.Dictionary property)
+        {
+            if (!Engine.IsEditorHint())
+                return;
+
+            var name = property["name"].AsStringName();
+
+            if (name == PropertyName.Languages)
+                property["hint_string"] = BuiltInLists.RegionHints();
+            else if (name == PropertyName.FallbackLanguage)
+                property["hint_string"] = BuiltInLists.LanguageHints();
+        }
+
         /// <summary>
         /// Built on first use, and again after every change.
         /// </summary>

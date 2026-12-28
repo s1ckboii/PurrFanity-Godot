@@ -6,4 +6,6 @@
     <RootNamespace>PurrFanity</RootNamespace>
   </PropertyGroup>
 
+  <Import Project="addons/purrfanity/PurrFanity.targets" />
+
 </Project>

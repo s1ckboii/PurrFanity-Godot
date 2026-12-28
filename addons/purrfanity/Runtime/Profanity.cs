@@ -6,6 +6,30 @@ using Godot;
 namespace PurrFanity
 {
     /// <summary>
+    /// A [PurrFiltered] call that was skipped because its text was blocked.
+    /// </summary>
+    public readonly struct ProfanityBlockedCall
+    {
+        /// <summary>
+        /// The object the method was called on, null for static methods.
+        /// </summary>
+        public readonly object target;
+
+        /// <summary>
+        /// "Type.Method" of the skipped method.
+        /// </summary>
+        public readonly string method;
+        public readonly ProfanityResult result;
+
+        public ProfanityBlockedCall(object target, string method, ProfanityResult result)
+        {
+            this.target = target;
+            this.method = method;
+            this.result = result;
+        }
+    }
+
+    /// <summary>
     /// Filters text with the default profile, or one you pass in.
     /// </summary>
     public static class Profanity
@@ -17,6 +41,11 @@ namespace PurrFanity
 
         private static readonly Dictionary<string, ProfanityProfile> _profiles = new Dictionary<string, ProfanityProfile>();
         private static ProfanityProfile _defaultProfile;
+
+        /// <summary>
+        /// Raised when a [PurrFiltered] method is skipped because its text was blocked.
+        /// </summary>
+        public static event Action<ProfanityBlockedCall> onCallBlocked;
 
         /// <summary>
         /// res://purrfanity/default.tres, or the built-in default when there's none.
@@ -151,6 +180,11 @@ namespace PurrFanity
         private static ProfanityProfile Resolve(ProfanityProfile profile)
         {
             return profile ?? defaultProfile;
+        }
+
+        internal static void RaiseCallBlocked(ProfanityBlockedCall call)
+        {
+            onCallBlocked?.Invoke(call);
         }
     }
 }

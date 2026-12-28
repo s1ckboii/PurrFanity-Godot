@@ -94,6 +94,89 @@ private void SendChat(string message)
 }
 ```
 
+### PurrNet Cheetah
+
+With [PurrNet Cheetah](https://github.com/PurrNet/Cheetah-Godot), text reaches the match through a [command](https://purrnet.dev/docs/cheetah/simulated-code/commands), and every machine keeps the same text in the match. Call PurrFanity from your plain scripts (the HUD, a label, the chat box), not from simulated code:
+
+- **When showing it.** Each machine filters what it shows, so text from a modified client is filtered too, and each player's own profile applies.
+- **When sending it**, optionally, so the sender sees right away what others will see. A blocked text comes back empty, and the command below refuses empty names.
+
+The racer from Cheetah's docs, with a name players can change:
+
+```gdscript
+class_name Racer
+extends SimulatedIdentity
+
+var display_name := "Player"
+
+
+func _ready() -> void:
+	Simulated.command(rename).with_ownership()
+
+
+func rename(new_name: String) -> void:
+	if new_name.length() == 0 or new_name.length() > 16:
+		return
+	display_name = new_name
+```
+
+A label that shows it filtered, and sends a new name:
+
+```gdscript
+extends Label
+
+@export var racer: Racer
+var _shown := ""
+
+
+func _process(_delta: float) -> void:
+	if racer.display_name == _shown:
+		return
+	_shown = racer.display_name
+	var clean: String = PurrFanity.Filter(_shown)
+	text = clean if clean != "" else "Player"
+
+
+func send_name(new_name: String) -> void:
+	Simulated.send_command(racer.rename, [PurrFanity.Filter(new_name)])
+```
+
+The same in C#:
+
+```csharp
+public partial class Racer : SimulatedIdentity
+{
+    public string DisplayName = "Player";
+
+    [Command, WithOwnership]
+    public void Rename(string newName)
+    {
+        if (newName.Length == 0 || newName.Length > 16) return;
+        DisplayName = newName;
+    }
+}
+
+public partial class RacerName : Label
+{
+    [Export] public Racer Racer;
+    private string _shown;
+
+    public override void _Process(double delta)
+    {
+        if (Racer.DisplayName == _shown) return;
+        _shown = Racer.DisplayName;
+        var clean = Profanity.Filter(_shown);
+        Text = clean.Length > 0 ? clean : "Player";
+    }
+
+    public void SendName(string newName) => Racer.Rename(Profanity.Filter(newName));
+}
+```
+
+Chat works the same way: filter each line where the chat box shows it.
+
+Cheetah also runs in the standard build of Godot, but PurrFanity needs the .NET build for now, even for a game written only in GDScript.
+
 ## Not yet
 
 - The `[PurrFiltered]` attribute from Unity. Filter inside the method for now, like above.

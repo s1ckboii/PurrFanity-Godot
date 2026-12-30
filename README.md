@@ -443,7 +443,7 @@ Clean text allocates nothing on any C# call: buffers are reused and the original
 
 ## Working on the addon
 
-This repository is also a Godot project for developing the addon. `addons/purrfanity/Core` is downloaded by the plugin and not in the repository. Turn the plugin off and on to download Core again, for example after changing it. `CORE_BRANCH` in `plugin.gd` picks Core's branch, `CORE_REQUIRED` the oldest Core version this addon works with.
+`addons/purrfanity/Core` is downloaded by the plugin and not in the repository. It comes from Core's `release` branch. To test Core's `dev`, set **Editor Settings > PurrFanity > Core Branch** to `dev`: it's a setting of your machine's editor, so it's in no project and players never get it. Core is downloaded again when the branch changes or when `CORE_REQUIRED` in `plugin.gd`, the oldest Core version this addon works with, goes up, the next time the editor opens or the plugin is turned off and on. Turn the plugin off and on to download it again anyway.
 
 ## Changelog
 

@@ -6,6 +6,7 @@ extends RefCounted
 
 const DIR := "res://addons/purrfanity/Core"
 const VERSION_FILE := DIR + "/version.txt"
+const BRANCH_FILE := DIR + "/branch.txt"
 const TYPES := ["ProfanityResult.cs", "ProfanityAction.cs", "ProfanityCategory.cs"]
 const LISTS := "Resources/PurrFanity/WordLists/"
 
@@ -14,6 +15,13 @@ static func installed_version() -> String:
 	if not FileAccess.file_exists(VERSION_FILE):
 		return ""
 	return FileAccess.get_file_as_string(VERSION_FILE).strip_edges()
+
+
+# Installed before branches were written down, so release
+static func installed_branch() -> String:
+	if not FileAccess.file_exists(BRANCH_FILE):
+		return "release"
+	return FileAccess.get_file_as_string(BRANCH_FILE).strip_edges()
 
 
 static func older(version: String, required: String) -> bool:
@@ -28,7 +36,7 @@ static func older(version: String, required: String) -> bool:
 
 
 # Takes a GitHub zip of the Core repository, returns the Core version or "" on failure
-static func install(zip_path: String) -> String:
+static func install(zip_path: String, from_branch: String) -> String:
 	var zip := ZIPReader.new()
 	if zip.open(zip_path) != OK:
 		push_error("[PurrFanity] Couldn't open %s." % zip_path)
@@ -83,6 +91,7 @@ static func install(zip_path: String) -> String:
 
 	_write(DIR + "/BuiltInLists.g.cs", _lists_code(version, lists))
 	_write(VERSION_FILE, version + "\n")
+	_write(BRANCH_FILE, from_branch + "\n")
 	return version
 
 

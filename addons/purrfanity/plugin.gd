@@ -1,13 +1,14 @@
 @tool
 extends EditorPlugin
 
-# GDScript, so it runs before the C# side can build: pulls PurrFanity Core when it's missing
-# or older than this version needs, then hands over to the C# editor code once it's built.
+# GDScript, so it runs before the C# side can build: pulls PurrFanity Core when it's missing,
+# older than this version needs or from another branch, then hands over to the C# editor code once it's built.
 
 const Core = preload("core.gd")
 
 const CORE_REQUIRED := "0.4.0"
-const CORE_BRANCH := "release"
+# Editor Settings > PurrFanity > Core Branch, release unless you test Core's dev on your machine
+const BRANCH_SETTING := "purrfanity/core_branch"
 const CORE_ZIP := "https://github.com/s1ckboii/PurrFanity-Core/archive/refs/heads/%s.zip"
 const DOWNLOAD := "user://purrfanity_core.zip"
 
@@ -15,6 +16,7 @@ const AUTOLOAD := "PurrFanity"
 const AUTOLOAD_SCRIPT := "res://addons/purrfanity/PurrFanityNode.cs"
 const EDITOR_SCRIPT := "res://addons/purrfanity/Editor/PurrFanityEditor.cs"
 
+var _branch: String
 var _http: HTTPRequest
 var _wait: Timer
 var _inspector: EditorInspectorPlugin
@@ -46,11 +48,21 @@ class ListsExport extends EditorExportPlugin:
 func _enter_tree() -> void:
 	add_export_plugin(_export)
 	var version := Core.installed_version()
+	_branch = _core_branch()
 
-	if version == "" or Core.older(version, CORE_REQUIRED):
+	if version == "" or Core.older(version, CORE_REQUIRED) or Core.installed_branch() != _branch:
 		_download()
 	else:
 		_wait_for_build()
+
+
+func _core_branch() -> String:
+	var settings := EditorInterface.get_editor_settings()
+	if not settings.has_setting(BRANCH_SETTING):
+		settings.set_setting(BRANCH_SETTING, "release")
+	settings.set_initial_value(BRANCH_SETTING, "release", false)
+	settings.add_property_info({ "name": BRANCH_SETTING, "type": TYPE_STRING, "hint": PROPERTY_HINT_ENUM, "hint_string": "release,dev" })
+	return settings.get_setting(BRANCH_SETTING)
 
 
 func _exit_tree() -> void:
@@ -72,7 +84,7 @@ func _disable_plugin() -> void:
 
 
 func _download() -> void:
-	var url := CORE_ZIP % CORE_BRANCH
+	var url := CORE_ZIP % _branch
 	print("[PurrFanity] Downloading PurrFanity Core from %s" % url)
 
 	_http = HTTPRequest.new()
@@ -92,7 +104,7 @@ func _downloaded(result: int, code: int, _headers: PackedStringArray, _body: Pac
 		_failed("the download failed (result %d, HTTP %d)" % [result, code])
 		return
 
-	var version := Core.install(DOWNLOAD)
+	var version := Core.install(DOWNLOAD, _branch)
 	DirAccess.remove_absolute(DOWNLOAD)
 
 	if version == "":
@@ -109,7 +121,7 @@ func _downloaded(result: int, code: int, _headers: PackedStringArray, _body: Pac
 
 
 func _failed(why: String) -> void:
-	push_error("[PurrFanity] Couldn't get PurrFanity Core: %s. Download %s, then turn the plugin off and on to try again." % [why, CORE_ZIP % CORE_BRANCH])
+	push_error("[PurrFanity] Couldn't get PurrFanity Core: %s. Download %s, then turn the plugin off and on to try again." % [why, CORE_ZIP % _branch])
 
 
 # The C# editor code only exists once the project is built

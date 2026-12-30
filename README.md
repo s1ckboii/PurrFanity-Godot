@@ -1,6 +1,6 @@
 # PurrFanity for Godot
 
-A free, easy to use profanity filter for Godot 4.3+ (.NET), made for [PurrNet](https://purrnet.dev/) and usable in any project. Also for Unity: [PurrFanity-Unity](https://github.com/s1ckboii/PurrFanity-Unity).
+A free, easy to use profanity filter for Godot 4.3+ (.NET), made for [PurrNet](https://purrnet.dev/) and usable in any project. Also for Unity: [PurrFanity-Unity](https://github.com/s1ckboii/PurrFanity-Unity), and Unreal: [PurrFanity-Unreal](https://github.com/s1ckboii/PurrFanity-Unreal).
 
 ```csharp
 using PurrFanity;
@@ -21,7 +21,7 @@ var clean = PurrFanity.Filter("what the hell")   # "what the ****"
 - **Works anywhere.** The filter needs no networking library. Use it for chat, player names and lobby titles, with Godot's multiplayer, [PurrNet Cheetah](#purrnet-cheetah) or anything else.
 - **No garbage on clean text.** Most messages are clean, and checking them allocates nothing.
 
-It's the same filter and word lists as the Unity package, from [PurrFanity Core](https://github.com/s1ckboii/PurrFanity-Core).
+It's the same filter and word lists as the Unity package and the Unreal plugin, from [PurrFanity Core](https://github.com/s1ckboii/PurrFanity-Core).
 
 ## Languages
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.2] - 2026-12-30
+## [0.5.0] - 2026-12-30
 
 ### Changed
 - The addon writes down which Core branch it downloaded and downloads again when that changes. For testing Core's `dev` there's **Editor Settings > PurrFanity > Core Branch**, `release` by default. Projects that already have Core keep it.
